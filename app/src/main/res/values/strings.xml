@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">CR Advisor</string>
+    <string name="accessibility_service_desc">Overlay elixir tracker and move hints.</string>
+</resources>
