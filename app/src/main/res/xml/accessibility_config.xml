@@ -6,4 +6,5 @@
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="false"
     android:description="@string/accessibility_service_desc"
-    android:notificationTimeout="120" />
+    android:notificationTimeout="120"
+    android:packageNames="com.supercell.clashroyale" />
