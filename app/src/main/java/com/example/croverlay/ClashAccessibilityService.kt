@@ -6,6 +6,7 @@ import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
@@ -21,6 +22,7 @@ class ClashAccessibilityService : AccessibilityService() {
     private var overlayView: FrameLayout? = null
     private var snapshotState by mutableStateOf(engine.tick(System.currentTimeMillis()))
     private var autoPlayEnabled by mutableStateOf(false)
+    private var isGameForeground = false
     private var lastGestureAtMs = 0L
 
     private val tickRunnable = object : Runnable {
@@ -41,7 +43,7 @@ class ClashAccessibilityService : AccessibilityService() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.TOP or Gravity.START; x = 24; y = 140 }
-        val container = FrameLayout(this)
+        val container = FrameLayout(this).apply { visibility = View.GONE }
         val composeView = ComposeView(this).apply {
             setContent {
                 OverlayPanel(
@@ -61,10 +63,15 @@ class ClashAccessibilityService : AccessibilityService() {
         mainHandler.post(tickRunnable)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) { snapshotState = engine.tick(System.currentTimeMillis()) }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val packageName = event?.packageName?.toString() ?: return
+        isGameForeground = packageName == GAME_PACKAGE
+        overlayView?.visibility = if (isGameForeground) View.VISIBLE else View.GONE
+        snapshotState = engine.tick(System.currentTimeMillis())
+    }
 
     private fun maybeDispatchAutoGesture() {
-        if (!autoPlayEnabled || snapshotState.isPaused) return
+        if (!isGameForeground || !autoPlayEnabled || snapshotState.isPaused) return
         val now = System.currentTimeMillis()
         if (now - lastGestureAtMs < 2_500L) return
         lastGestureAtMs = now
@@ -80,5 +87,9 @@ class ClashAccessibilityService : AccessibilityService() {
         overlayView?.let { runCatching { windowManager?.removeView(it) } }
         overlayView = null
         super.onDestroy()
+    }
+
+    private companion object {
+        const val GAME_PACKAGE = "com.supercell.clashroyale"
     }
 }
