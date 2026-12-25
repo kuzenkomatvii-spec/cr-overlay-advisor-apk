@@ -32,7 +32,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(17, 20, 27))
         }
         val scroll = ScrollView(this).apply {
-            fillViewport = true
+            isFillViewport = true
             addView(content)
         }
 
