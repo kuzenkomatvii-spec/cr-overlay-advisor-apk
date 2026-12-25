@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.ViewGroup
@@ -20,7 +19,6 @@ import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var serviceStatus: TextView
-    private lateinit var enableOverlayButton: Button
     private lateinit var enableAccessibilityButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,25 +70,24 @@ class MainActivity : Activity() {
         statusCard.addView(serviceStatus, matchWidth())
         content.addView(statusCard, matchWidth())
 
-        enableOverlayButton = Button(this).apply {
-            text = "Разрешить поверх других окон"
-            setOnClickListener { requestOverlayPermission() }
-        }
-        content.addView(enableOverlayButton, buttonParams(dp(20)))
-
         enableAccessibilityButton = Button(this).apply {
-            text = "Включить службу доступности"
+            text = "Включить CR Advisor"
             setOnClickListener { openAccessibilitySettings() }
         }
-        content.addView(enableAccessibilityButton, buttonParams(dp(8)))
+        content.addView(enableAccessibilityButton, buttonParams(dp(20)))
 
         content.addView(Button(this).apply {
             text = "Открыть Clash Royale"
             setOnClickListener { openGame() }
         }, buttonParams(dp(8)))
 
+        content.addView(Button(this).apply {
+            text = "Android не даёт включить службу?"
+            setOnClickListener { openAppSettings() }
+        }, buttonParams(dp(8)))
+
         content.addView(TextView(this).apply {
-            text = "Нужны два разрешения"
+            text = "Как включить"
             textSize = 18f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
@@ -98,7 +95,7 @@ class MainActivity : Activity() {
         }, matchWidth())
 
         content.addView(TextView(this).apply {
-            text = "1. Разрешите показ поверх других приложений.\n2. В настройках доступности включите «CR Advisor».\n3. Вернитесь сюда и нажмите «Открыть Clash Royale».\n\nОверлей появится только при открытии Clash Royale."
+            text = "1. Нажмите «Включить CR Advisor».\n2. В разделе «Установленные приложения» выберите CR Advisor и включите переключатель.\n3. Подтвердите системное предупреждение и вернитесь сюда.\n4. Нажмите «Открыть Clash Royale». Оверлей появится только в игре.\n\nРазрешение «Поверх других окон» отдельно включать не нужно. Если Android пишет «Запрещённая настройка», нажмите кнопку выше, откройте меню ⋮ на странице приложения, выберите «Разрешить ограниченные настройки», затем снова включите службу."
             textSize = 15f
             setTextColor(Color.rgb(188, 195, 207))
             setLineSpacing(dp(4).toFloat(), 1f)
@@ -111,41 +108,17 @@ class MainActivity : Activity() {
         super.onResume()
         if (!::serviceStatus.isInitialized) return
 
-        val overlayGranted = hasOverlayPermission()
         val accessibilityEnabled = isAccessibilityServiceEnabled()
         val gameInstalled = isGameInstalled()
-
-        val status = buildString {
-            append(if (overlayGranted) "✓" else "✕")
-            append(" Показ поверх приложений\n")
+        serviceStatus.text = buildString {
             append(if (accessibilityEnabled) "✓" else "✕")
-            append(" Служба доступности\n")
+            append(" Служба CR Advisor\n")
             append(if (gameInstalled) "✓" else "✕")
-            append(" Clash Royale установлен")
+            append(" Clash Royale установлена")
         }
-        serviceStatus.text = status
-
-        enableOverlayButton.text = if (overlayGranted)
-            "Разрешение на оверлей получено" else "Разрешить поверх других окон"
-        enableOverlayButton.isEnabled = !overlayGranted
-
         enableAccessibilityButton.text = if (accessibilityEnabled)
-            "Служба доступности включена" else "Включить службу доступности"
+            "Служба включена" else "Включить CR Advisor"
         enableAccessibilityButton.isEnabled = !accessibilityEnabled
-    }
-
-    private fun hasOverlayPermission(): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
-    }
-
-    private fun requestOverlayPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            )
-            startActivity(intent)
-        }
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
@@ -170,20 +143,19 @@ class MainActivity : Activity() {
         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
+    private fun openAppSettings() {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    }
+
     private fun openGame() {
-        if (!hasOverlayPermission()) {
-            Toast.makeText(this, "Сначала разрешите показ поверх других окон.", Toast.LENGTH_LONG).show()
-            requestOverlayPermission()
-            return
-        }
         if (!isAccessibilityServiceEnabled()) {
-            Toast.makeText(this, "Сначала включите службу доступности CR Advisor.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Сначала включите службу CR Advisor в настройках доступности.", Toast.LENGTH_LONG).show()
             openAccessibilitySettings()
             return
         }
         val launchIntent = packageManager.getLaunchIntentForPackage(GAME_PACKAGE)
         if (launchIntent == null) {
-            Toast.makeText(this, "Clash Royale не найден. Установите его.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Clash Royale не найдена. Установите игру.", Toast.LENGTH_LONG).show()
         } else {
             startActivity(launchIntent)
         }
