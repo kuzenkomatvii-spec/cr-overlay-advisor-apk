@@ -137,7 +137,7 @@ class ClashAccessibilityService : AccessibilityService() {
             this.minWidth = minWidth
             textSize = 12f
             setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(52, 57, 68), resources.displayMetrics.density * 7)
+            background = rounded(Color.rgb(52, 57, 68), (resources.displayMetrics.density * 7).toInt())
             setOnClickListener { onClick() }
         }
     }
